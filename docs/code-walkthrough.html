@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Qt Study Block Flow - Code Walkthrough</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f8fb;
+      --panel: #ffffff;
+      --ink: #1f2937;
+      --muted: #5d6675;
+      --line: #d9e1ec;
+      --blue: #4f8cff;
+      --green: #50b878;
+      --orange: #ffb84f;
+      --purple: #c77dff;
+      --code: #101828;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.55 "Segoe UI", Arial, sans-serif;
+    }
+
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid var(--line);
+      padding: 28px 32px;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 24px 56px;
+    }
+
+    h1, h2, h3 {
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    h1 {
+      font-size: 30px;
+      margin-bottom: 8px;
+    }
+
+    h2 {
+      font-size: 21px;
+      margin-bottom: 14px;
+    }
+
+    h3 {
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+
+    p {
+      margin: 0 0 12px;
+      color: var(--muted);
+    }
+
+    code {
+      background: #eef2f7;
+      border: 1px solid #dce5f0;
+      border-radius: 4px;
+      color: var(--code);
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 0.92em;
+      padding: 1px 5px;
+    }
+
+    pre {
+      background: #101828;
+      border-radius: 8px;
+      color: #e5edf8;
+      margin: 12px 0 0;
+      overflow-x: auto;
+      padding: 14px 16px;
+    }
+
+    pre code {
+      background: transparent;
+      border: 0;
+      color: inherit;
+      padding: 0;
+    }
+
+    .subhead {
+      max-width: 760px;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      gap: 18px;
+    }
+
+    .two {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .three {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 18px;
+    }
+
+    .section {
+      margin-top: 22px;
+    }
+
+    .file-list {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+    }
+
+    .file {
+      border-left: 4px solid var(--blue);
+      list-style: none;
+      padding: 8px 0 8px 12px;
+    }
+
+    .file strong {
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .diagram {
+      background: #fbfdff;
+      border: 1px dashed #b8c7d9;
+      border-radius: 8px;
+      overflow-x: auto;
+      padding: 18px;
+    }
+
+    .flow-row {
+      align-items: center;
+      display: flex;
+      gap: 10px;
+      min-width: 720px;
+    }
+
+    .node {
+      background: #ffffff;
+      border: 2px solid var(--line);
+      border-radius: 8px;
+      min-width: 132px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .node.blue { border-color: var(--blue); }
+    .node.green { border-color: var(--green); }
+    .node.orange { border-color: var(--orange); }
+    .node.purple { border-color: var(--purple); }
+
+    .arrow {
+      color: #708099;
+      font-weight: 700;
+    }
+
+    .canvas-demo {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: minmax(0, 1fr) 230px;
+      min-height: 300px;
+    }
+
+    .canvas {
+      background:
+        linear-gradient(#d8dee9 1px, transparent 1px),
+        linear-gradient(90deg, #d8dee9 1px, transparent 1px),
+        #f6f8fb;
+      background-size: 24px 24px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 24px 28px;
+    }
+
+    .palette {
+      background: #eef2f7;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+    }
+
+    .block {
+      border: 1px solid #28313d;
+      border-radius: 8px;
+      color: #ffffff;
+      font-weight: 700;
+      margin-bottom: 10px;
+      padding: 15px 16px;
+      text-align: left;
+      width: 160px;
+    }
+
+    .block.move { background: var(--blue); }
+    .block.wait { background: var(--orange); }
+    .block.print { background: var(--green); }
+    .block.loop {
+      background: var(--purple);
+      min-height: 188px;
+      width: 230px;
+    }
+
+    .slot {
+      background: rgba(255, 255, 255, 0.18);
+      border: 2px dashed rgba(255, 255, 255, 0.72);
+      border-radius: 6px;
+      height: 56px;
+      margin: 12px auto 0;
+      width: 160px;
+    }
+
+    .inside {
+      margin: 12px auto 0;
+    }
+
+    .note {
+      background: #fff8e6;
+      border: 1px solid #f1d28b;
+      border-radius: 8px;
+      color: #70530b;
+      padding: 12px 14px;
+    }
+
+    .sequence {
+      counter-reset: step;
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+    }
+
+    .sequence li {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      counter-increment: step;
+      list-style: none;
+      padding: 12px 12px 12px 44px;
+      position: relative;
+    }
+
+    .sequence li::before {
+      align-items: center;
+      background: var(--blue);
+      border-radius: 50%;
+      color: #ffffff;
+      content: counter(step);
+      display: flex;
+      font-weight: 700;
+      height: 24px;
+      justify-content: center;
+      left: 12px;
+      position: absolute;
+      top: 13px;
+      width: 24px;
+    }
+
+    @media (max-width: 840px) {
+      .two, .three, .canvas-demo {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Qt Study Block Flow - Code Walkthrough</h1>
+    <p class="subhead">
+      This page explains how the current Qt Widgets project works after the source split.
+      It maps the user interaction to the C++ classes that handle it.
+    </p>
+  </header>
+
+  <main>
+    <section class="section grid two">
+      <article class="card">
+        <h2>What The App Does</h2>
+        <p>
+          The app is a small Scratch-like flow editor. The right panel contains reusable block templates.
+          Dragging a template creates a new block on the left canvas.
+        </p>
+        <p>
+          The left canvas stores blocks in explicit vertical stacks. Top-level blocks go into the main stack.
+          Action blocks can also be inserted into a loop's inner stack.
+        </p>
+      </article>
+
+      <article class="card">
+        <h2>Core Rule</h2>
+        <p>
+          Blocks can move freely while the mouse is dragging, but after release they snap into a stack slot.
+          Execution reads the stack model, not approximate screen positions.
+        </p>
+        <div class="note">
+          This avoids ambiguous cases where two actions are displayed at almost the same height.
+        </div>
+      </article>
+    </section>
+
+    <section class="section card">
+      <h2>Source File Roles</h2>
+      <ul class="file-list">
+        <li class="file">
+          <strong><code>src/main.cpp</code></strong>
+          Creates the window, graphics view, buttons, output panel, splitter, and connects button signals.
+        </li>
+        <li class="file">
+          <strong><code>src/CanvasScene.h/.cpp</code></strong>
+          Owns the canvas behavior: drop handling, stack insertion, snapping, layout, scrolling area, and execution.
+        </li>
+        <li class="file">
+          <strong><code>src/BlockItem.h/.cpp</code></strong>
+          Draws the action and loop graphics items. Loop blocks also draw their inner slots.
+        </li>
+        <li class="file">
+          <strong><code>src/PaletteBlock.h/.cpp</code></strong>
+          Draws the right-side palette samples and starts Qt drag operations.
+        </li>
+        <li class="file">
+          <strong><code>src/BlockDefinitions.h/.cpp</code></strong>
+          Stores shared constants, block titles, colors, dimensions, and the drag MIME type.
+        </li>
+      </ul>
+    </section>
+
+    <section class="section card">
+      <h2>UI Shape</h2>
+      <div class="canvas-demo">
+        <div class="canvas">
+          <div class="block move">Move Action</div>
+          <div class="block loop">
+            Loop x3
+            <div class="block wait inside">Wait Action</div>
+            <div class="block print inside">Print Action</div>
+            <div class="slot"></div>
+          </div>
+        </div>
+        <div class="palette">
+          <h3>Palette</h3>
+          <div class="block move">Move Action</div>
+          <div class="block wait">Wait Action</div>
+          <div class="block print">Print Action</div>
+          <div class="block loop" style="min-height:76px;">Loop x3</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section card">
+      <h2>Drag A Template Onto The Canvas</h2>
+      <div class="diagram">
+        <div class="flow-row">
+          <div class="node orange">PaletteBlock<br><code>mouseMoveEvent</code></div>
+          <div class="arrow">-&gt;</div>
+          <div class="node blue">QDrag + QMimeData<br><code>BlockMimeType</code></div>
+          <div class="arrow">-&gt;</div>
+          <div class="node green">CanvasScene<br><code>dropEvent</code></div>
+          <div class="arrow">-&gt;</div>
+          <div class="node purple">new BlockItem<br><code>layoutStacks()</code></div>
+        </div>
+      </div>
+
+      <pre><code>auto *mime = new QMimeData;
+mime-&gt;setData(BlockMimeType, m_type.toUtf8());
+
+auto *drag = new QDrag(this);
+drag-&gt;setMimeData(mime);
+drag-&gt;exec(Qt::CopyAction);</code></pre>
+    </section>
+
+    <section class="section grid two">
+      <article class="card">
+        <h2>Stack Model</h2>
+        <p>
+          <code>CanvasScene</code> keeps two logical containers:
+        </p>
+        <pre><code>QVector&lt;BlockItem *&gt; m_mainStack;
+QHash&lt;BlockItem *, QVector&lt;BlockItem *&gt;&gt; m_loopChildren;</code></pre>
+        <p>
+          <code>m_mainStack</code> is the top-level flow. <code>m_loopChildren</code> maps each loop block
+          to its inner action list.
+        </p>
+      </article>
+
+      <article class="card">
+        <h2>Why This Matters</h2>
+        <p>
+          Screen position is no longer the source of truth. Position is just the rendered result of the stack.
+        </p>
+        <pre><code>placeBlockInNearestStack(block);
+layoutStacks();</code></pre>
+        <p>
+          This keeps display order and execution order synchronized.
+        </p>
+      </article>
+    </section>
+
+    <section class="section card">
+      <h2>How A Drop Is Placed</h2>
+      <ol class="sequence">
+        <li><code>dropEvent()</code> reads the block type from <code>QMimeData</code>.</li>
+        <li>It creates a new <code>BlockItem</code> and temporarily places it at the drop location.</li>
+        <li><code>placeBlockInNearestStack()</code> removes it from any previous stack.</li>
+        <li>If the block is near a loop slot, it goes into that loop's child list.</li>
+        <li>Otherwise, it goes into <code>m_mainStack</code>.</li>
+        <li><code>layoutStacks()</code> redraws all stack positions.</li>
+      </ol>
+    </section>
+
+    <section class="section grid two">
+      <article class="card">
+        <h2>Loop Sizing</h2>
+        <p>
+          Loop blocks resize based on the number of inner slots they need.
+        </p>
+        <pre><code>loop-&gt;resizeLoopForSlotCount(children.size() + 1);</code></pre>
+        <p>
+          The extra slot gives the user a visible place to drop the next action.
+        </p>
+      </article>
+
+      <article class="card">
+        <h2>Loop Movement</h2>
+        <p>
+          When a loop is dragged, <code>CanvasScene</code> remembers its children at mouse press time.
+          During movement, the same delta is applied to the contained actions.
+        </p>
+        <pre><code>child-&gt;setPos(child-&gt;pos() + delta);</code></pre>
+      </article>
+    </section>
+
+    <section class="section card">
+      <h2>Execution Path</h2>
+      <div class="diagram">
+        <div class="flow-row">
+          <div class="node blue">Run Flow Button</div>
+          <div class="arrow">-&gt;</div>
+          <div class="node green">CanvasScene<br><code>runFlow()</code></div>
+          <div class="arrow">-&gt;</div>
+          <div class="node orange">Read<br><code>m_mainStack</code></div>
+          <div class="arrow">-&gt;</div>
+          <div class="node purple">Recursive<br><code>executeBlock()</code></div>
+        </div>
+      </div>
+
+      <pre><code>for (BlockItem *block : m_mainStack) {
+    executeBlock(block, output, 0);
+}</code></pre>
+    </section>
+
+    <section class="section grid three">
+      <article class="card">
+        <h2>Palette</h2>
+        <p>
+          Palette blocks are templates. They are not removed because drag uses <code>Qt::CopyAction</code>.
+        </p>
+      </article>
+      <article class="card">
+        <h2>Canvas</h2>
+        <p>
+          Canvas blocks are real <code>QGraphicsItem</code> objects inside a <code>QGraphicsScene</code>.
+        </p>
+      </article>
+      <article class="card">
+        <h2>Flow</h2>
+        <p>
+          Flow order is stored in vectors. The visual layout follows the vector order.
+        </p>
+      </article>
+    </section>
+
+    <section class="section card">
+      <h2>Current Mental Model</h2>
+      <pre><code>main.cpp
+  creates CanvasScene and Palette
+
+PaletteBlock
+  starts drag with block type
+
+CanvasScene
+  receives drop
+  creates BlockItem
+  inserts BlockItem into m_mainStack or m_loopChildren
+  lays out all blocks
+  executes blocks from the stored stack order
+
+BlockItem
+  paints itself
+  exposes loop slot positions for snapping/layout</code></pre>
+    </section>
+  </main>
+</body>
+</html>

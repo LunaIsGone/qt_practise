@@ -2,7 +2,9 @@
 
 #include "BlockDefinitions.h"
 
+#include <QGraphicsSceneMouseEvent>
 #include <QGraphicsSimpleTextItem>
+#include <QInputDialog>
 #include <QPainter>
 #include <QPen>
 #include <QStyleOptionGraphicsItem>
@@ -23,7 +25,7 @@ BlockItem::BlockItem(const QString &type)
     setAcceptHoverEvents(true);
     setZValue(type == "loop" ? 0 : 1);
 
-    m_label = new QGraphicsSimpleTextItem(m_title, this);
+    m_label = new QGraphicsSimpleTextItem(labelText(), this);
     m_label->setBrush(Qt::white);
     m_label->setPos(14, 13);
 }
@@ -36,6 +38,21 @@ QString BlockItem::blockType() const
 bool BlockItem::isLoop() const
 {
     return m_type == "loop";
+}
+
+int BlockItem::loopCount() const
+{
+    return m_loopCount;
+}
+
+void BlockItem::setLoopCount(int count)
+{
+    const int clamped = std::max(1, count);
+    if (m_loopCount == clamped) {
+        return;
+    }
+    m_loopCount = clamped;
+    refreshLabel();
 }
 
 QRectF BlockItem::bodySceneRect() const
@@ -96,6 +113,40 @@ void BlockItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option,
             painter->drawRoundedRect(QRectF(pos, QSizeF(ActionBlockWidth, ActionBlockHeight)), 6, 6);
         }
     }
+}
+
+void BlockItem::mouseDoubleClickEvent(QGraphicsSceneMouseEvent *event)
+{
+    if (!isLoop()) {
+        QGraphicsRectItem::mouseDoubleClickEvent(event);
+        return;
+    }
+
+    bool accepted = false;
+    const int count = QInputDialog::getInt(nullptr, QStringLiteral("Loop Count"),
+                                           QStringLiteral("Number of iterations:"), m_loopCount,
+                                           1, 999, 1, &accepted);
+    if (accepted) {
+        setLoopCount(count);
+    }
+
+    event->accept();
+}
+
+QString BlockItem::labelText() const
+{
+    if (isLoop()) {
+        return QStringLiteral("Loop x%1").arg(m_loopCount);
+    }
+    return m_title;
+}
+
+void BlockItem::refreshLabel()
+{
+    if (m_label) {
+        m_label->setText(labelText());
+    }
+    update();
 }
 
 QPointF BlockItem::slotLocalPos(int index) const

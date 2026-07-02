@@ -3,9 +3,12 @@
 #include "BlockDefinitions.h"
 #include "BlockItem.h"
 
+#include <QAction>
 #include <QGraphicsItem>
+#include <QGraphicsSceneContextMenuEvent>
 #include <QGraphicsSceneDragDropEvent>
 #include <QGraphicsSceneMouseEvent>
+#include <QMenu>
 #include <QMimeData>
 #include <QPainter>
 #include <QPen>
@@ -111,6 +114,24 @@ void CanvasScene::mouseReleaseEvent(QGraphicsSceneMouseEvent *event)
     clearTrackedLoopDrag();
 }
 
+void CanvasScene::contextMenuEvent(QGraphicsSceneContextMenuEvent *event)
+{
+    BlockItem *block = blockAt(event->scenePos());
+    if (!block) {
+        QGraphicsScene::contextMenuEvent(event);
+        return;
+    }
+
+    QMenu menu;
+    QAction *deleteAction = menu.addAction(block->isLoop() ? QStringLiteral("Delete Loop")
+                                                           : QStringLiteral("Delete Block"));
+    if (menu.exec(event->screenPos()) == deleteAction) {
+        deleteBlock(block);
+    }
+
+    event->accept();
+}
+
 void CanvasScene::drawBackground(QPainter *painter, const QRectF &rect)
 {
     painter->fillRect(rect, QColor("#f6f8fb"));
@@ -172,6 +193,31 @@ void CanvasScene::placeBlockInNearestStack(BlockItem *block)
     }
 
     insertIntoMainStack(block, mainInsertionIndex(block));
+}
+
+void CanvasScene::deleteBlock(BlockItem *block)
+{
+    if (!block) {
+        return;
+    }
+
+    clearTrackedLoopDrag();
+
+    if (block->isLoop()) {
+        const QVector<BlockItem *> children = m_loopChildren.value(block);
+        for (BlockItem *child : children) {
+            removeBlockFromStacks(child);
+            removeItem(child);
+            delete child;
+        }
+        m_loopChildren.remove(block);
+    }
+
+    removeBlockFromStacks(block);
+    removeItem(block);
+    delete block;
+
+    layoutStacks();
 }
 
 void CanvasScene::insertIntoMainStack(BlockItem *block, int index)
@@ -239,8 +285,7 @@ void CanvasScene::layoutStacks()
         if (block->isLoop()) {
             layoutLoop(block, QPointF(MainStackX, y));
         } else {
-            const qreal x = MainStackX + (LoopBlockWidth - ActionBlockWidth) / 2;
-            block->setPos(x, y);
+            block->setPos(MainStackX, y);
         }
 
         y += block->rect().height() + MainStackGap;
@@ -300,9 +345,10 @@ void CanvasScene::executeBlock(BlockItem *block, QTextEdit *output, int depth)
         return;
     }
 
-    output->append(indent + "- Loop x3");
+    const int count = block->loopCount();
+    output->append(indent + "- Loop x" + QString::number(count));
 
-    for (int i = 1; i <= 3; ++i) {
+    for (int i = 1; i <= count; ++i) {
         output->append(indent + "  iteration " + QString::number(i));
         for (BlockItem *child : m_loopChildren.value(block)) {
             executeBlock(child, output, depth + 2);

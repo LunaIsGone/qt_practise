@@ -5,6 +5,7 @@
 #include <QPointF>
 #include <QVector>
 
+class QGraphicsSceneContextMenuEvent;
 class QGraphicsSceneDragDropEvent;
 class QGraphicsSceneMouseEvent;
 class QPainter;
@@ -29,12 +30,14 @@ protected:
     void mousePressEvent(QGraphicsSceneMouseEvent *event) override;
     void mouseMoveEvent(QGraphicsSceneMouseEvent *event) override;
     void mouseReleaseEvent(QGraphicsSceneMouseEvent *event) override;
+    void contextMenuEvent(QGraphicsSceneContextMenuEvent *event) override;
     void drawBackground(QPainter *painter, const QRectF &rect) override;
 
 private:
     void acceptBlockDrag(QGraphicsSceneDragDropEvent *event);
     BlockItem *blockAt(const QPointF &scenePos) const;
     void placeBlockInNearestStack(BlockItem *block);
+    void deleteBlock(BlockItem *block);
     void insertIntoMainStack(BlockItem *block, int index);
     void removeBlockFromStacks(BlockItem *block);
     int mainInsertionIndex(BlockItem *block) const;

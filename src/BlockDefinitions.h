@@ -7,9 +7,9 @@
 namespace QtStudy {
 
 inline constexpr auto BlockMimeType = "application/x-qt-study-block";
-inline constexpr qreal ActionBlockWidth = 160;
+inline constexpr qreal ActionBlockWidth = 400;
 inline constexpr qreal ActionBlockHeight = 56;
-inline constexpr qreal LoopBlockWidth = 230;
+inline constexpr qreal LoopBlockWidth = 460;
 inline constexpr qreal LoopMinHeight = 170;
 inline constexpr qreal LoopHeaderHeight = 48;
 inline constexpr qreal LoopBottomPadding = 16;
